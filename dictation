@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flyers Interactive Dictation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600&display=swap');
+        body { font-family: 'Lexend', sans-serif; background-color: #f0fdf4; }
+        .worksheet-card { background: white; border-radius: 1rem; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
+        
+        /* Style cho ô nhập liệu */
+        .gap-input { 
+            border: none;
+            border-bottom: 2px solid #94a3b8; 
+            padding: 2px 10px; 
+            width: 120px; 
+            text-align: center; 
+            font-weight: 600;
+            background: transparent;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        /* Trạng thái khi đang nhập */
+        .gap-input:focus { border-bottom-color: #3b82f6; }
+        
+        /* Trạng thái đúng */
+        .gap-input.correct { 
+            border-bottom-color: #16a34a; 
+            color: #16a34a; 
+            background-color: #dcfce7;
+            border-radius: 4px 4px 0 0;
+        }
+        
+        /* Trạng thái sai */
+        .gap-input.incorrect { 
+            border-bottom-color: #dc2626; 
+            color: #dc2626; 
+            background-color: #fee2e2;
+            border-radius: 4px 4px 0 0;
+        }
+
+        /* Nút kiểm tra */
+        .btn-check {
+            background-color: #16a34a;
+            color: white;
+            padding: 10px 24px;
+            border-radius: 9999px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-check:hover { background-color: #15803d; }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+    <div class="max-w-3xl mx-auto worksheet-card p-8">
+        <header class="text-center mb-8 border-b-2 border-green-100 pb-4">
+            <h1 class="text-3xl font-bold text-green-700">LISTENING & DICTATION</h1>
+            <p class="text-gray-500 italic mb-4">Level: Cambridge Flyers (A2)</p>
+            
+            <div class="bg-green-50 p-4 rounded-lg">
+                <audio controls class="w-full outline-none">
+                    <!-- Đường dẫn file audio để tương đối để hoạt động tốt trên GitHub -->
+                    <source src="FLYERS4-TEST1-PART2.mp3" type="audio/mpeg">
+                    Trình duyệt của bạn không hỗ trợ phát âm thanh.
+                </audio>
+            </div>
+        </header>
+
+        <section class="mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-green-800">Task: Listen and type the missing words.</h2>
+            
+            <div class="space-y-6 leading-relaxed text-gray-700 text-lg">
+                <p>
+                    <strong>Mom:</strong> Your <input type="text" id="q1" class="gap-input" autocomplete="off"> teacher is new, isn't he? What's his name?
+                </p>
+                <p>
+                    <strong>Son:</strong> He's called Mr. <input type="text" id="q2" class="gap-input" autocomplete="off">. You spell that <input type="text" id="q3" class="gap-input" autocomplete="off">. He's a good teacher. He makes everything really interesting. Everyone likes him.
+                </p>
+                <p>
+                    <strong>Mom:</strong> That's good. What is your homework about?
+                </p>
+                <p>
+                    <strong>Son:</strong> It's about people who invented things. I've got to read about the man who invented the <input type="text" id="q4" class="gap-input" autocomplete="off">! No, the <input type="text" id="q5" class="gap-input" autocomplete="off">, Mom. A man did that in <input type="text" id="q6" class="gap-input" autocomplete="off">, I think.
+                </p>
+                <p>
+                    <strong>Mom:</strong> Do you have to answer lots of questions about him?
+                </p>
+                <p>
+                    <strong>Son:</strong> Yes. <input type="text" id="q7" class="gap-input" autocomplete="off"> questions.
+                </p>
+                <p>
+                    <strong>Mom:</strong> And do you have to give this homework to your teacher on Friday?
+                </p>
+                <p>
+                    <strong>Son:</strong> No, sooner than that. On <input type="text" id="q8" class="gap-input" autocomplete="off">. So I really want to start it tonight. Can I borrow your <input type="text" id="q9" class="gap-input" autocomplete="off"> to do that?
+                </p>
+                <p>
+                    <strong>Mom:</strong> Of course. Do you need to take anything to school to help you make a model of a phone?
+                </p>
+                <p>
+                    <strong>Son:</strong> Yes, some <input type="text" id="q10" class="gap-input" autocomplete="off">.
+                </p>
+            </div>
+        </section>
+
+        <div class="text-center mt-8">
+            <button class="btn-check" onclick="checkAnswers()">Check Answers</button>
+            <div id="feedback-message" class="mt-4 font-semibold text-lg hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        // Bộ đáp án chấp nhận nhiều cách gõ khác nhau (đã được làm sạch khoảng trắng/dấu gạch nối)
+        const answerKey = {
+            "q1": ["history"],
+            "q2": ["badger"],
+            "q3": ["badger", "b-a-d-g-e-r"], // Cách đánh vần
+            "q4": ["bicycle"],
+            "q5": ["telephone"],
+            "q6": ["1876"],
+            "q7": ["24", "twentyfour", "twenty-four"], 
+            "q8": ["wednesday"],
+            "q9": ["laptop"],
+            "q10": ["glue"]
+        };
+
+        // Hàm làm sạch chuỗi (chuyển chữ thường, bỏ khoảng trắng để dễ so sánh đáp án)
+        function sanitizeString(str) {
+            return str.toLowerCase().replace(/\s+/g, '');
+        }
+
+        function checkAnswers() {
+            let correctCount = 0;
+            const totalQuestions = 10;
+
+            for (let i = 1; i <= totalQuestions; i++) {
+                const inputId = "q" + i;
+                const inputElement = document.getElementById(inputId);
+                const userAnswerRaw = inputElement.value;
+                const userAnswerSanitized = sanitizeString(userAnswerRaw);
+                
+                // Reset các class cũ
+                inputElement.classList.remove("correct", "incorrect");
+
+                // Lấy mảng đáp án đúng cho câu này
+                const validAnswers = answerKey[inputId].map(ans => sanitizeString(ans));
+
+                if (userAnswerSanitized === "") {
+                    // Nếu để trống thì không đánh dấu gì cả (hoặc có thể đánh dấu sai)
+                    continue;
+                }
+
+                if (validAnswers.includes(userAnswerSanitized)) {
+                    inputElement.classList.add("correct");
+                    inputElement.disabled = true; // Khoá ô lại nếu đã đúng
+                    correctCount++;
+                } else {
+                    inputElement.classList.add("incorrect");
+                }
+            }
+
+            // Hiển thị thông báo phản hồi
+            const feedbackElement = document.getElementById("feedback-message");
+            feedbackElement.classList.remove("hidden", "text-green-600", "text-red-500");
+
+            if (correctCount === totalQuestions) {
+                feedbackElement.textContent = "🎉 Excellent! You have found all the correct answers!";
+                feedbackElement.classList.add("text-green-600");
+            } else {
+                const wrongCount = totalQuestions - correctCount;
+                feedbackElement.innerHTML = `Bạn còn <span class="text-red-600 font-bold">${wrongCount}</span> câu chưa đúng. Hãy nghe lại và sửa những ô màu đỏ nhé!`;
+                feedbackElement.classList.add("text-orange-600");
+            }
+        }
+    </script>
+</body>
+</html>
